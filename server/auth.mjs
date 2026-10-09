@@ -6,6 +6,9 @@
 // generate them with `npm run hash-password`, which never writes the plain
 // text anywhere.
 //
+// The same two accounts are also the only ones allowed through Frappe SSO
+// (see `allowedUser` and server/api.mjs).
+//
 // Nothing in this file is reachable from the browser bundle; it runs only in
 // Node, behind the API middleware.
 
@@ -90,10 +93,27 @@ export function createAuth(env) {
     return ok && account ? account.username : null;
   }
 
-  function createSession(username) {
+  /**
+   * `meta` records how the session was made: { via: "sso", ssoAt } or
+   * { via: "password" }. The API middleware uses it to re-check SSO sessions
+   * against Frappe on every fresh page load.
+   */
+  function createSession(username, meta = {}) {
     const sid = randomBytes(32).toString("hex");
-    sessions.set(sid, { username, lastSeen: Date.now() });
+    sessions.set(sid, { ...meta, username, lastSeen: Date.now() });
     return sid;
+  }
+
+  /** The whole session entry (username + meta), or null. Does not refresh idle time. */
+  function sessionInfo(sid) {
+    if (!sid) return null;
+    const entry = sessions.get(sid);
+    if (!entry) return null;
+    if (Date.now() - entry.lastSeen > IDLE_TIMEOUT_MS) {
+      sessions.delete(sid);
+      return null;
+    }
+    return entry;
   }
 
   /** The signed-in username for this request, or null. Refreshes idle time. */
@@ -113,6 +133,29 @@ export function createAuth(env) {
     if (sid) sessions.delete(sid);
   }
 
+  /**
+   * For Frappe SSO: the configured account name if this Frappe user is one of
+   * the two allowed accounts, otherwise null. No password involved — Frappe
+   * has already authenticated the user.
+   */
+  function allowedUser(name) {
+    const account = accounts.get(String(name ?? "").trim().toLowerCase());
+    return account ? account.username : null;
+  }
+
+  /** Ends every dashboard session of this user (used on Frappe logout). */
+  function destroySessionsFor(username) {
+    const key = String(username ?? "").trim().toLowerCase();
+    let count = 0;
+    for (const [sid, entry] of sessions) {
+      if (String(entry.username).toLowerCase() === key) {
+        sessions.delete(sid);
+        count += 1;
+      }
+    }
+    return count;
+  }
+
   return {
     configured,
     accountCount: () => accounts.size,
@@ -122,7 +165,10 @@ export function createAuth(env) {
     verify,
     createSession,
     readSession,
+    sessionInfo,
     destroySession,
+    allowedUser,
+    destroySessionsFor,
   };
 }
 

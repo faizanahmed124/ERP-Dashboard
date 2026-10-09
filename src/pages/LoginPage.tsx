@@ -1,10 +1,37 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useTheme } from "../hooks/useTheme";
 import { AtsLogo } from "../components/common/AtsLogo";
 import { SignInError } from "../auth/auth";
 
 interface Props {
   onSignIn: (username: string, password: string) => Promise<void>;
+}
+
+/** Server route that starts the Frappe SSO round-trip (see server/api.mjs). */
+const SSO_URL = "/api/auth/frappe/login";
+
+/**
+ * Set just before the automatic redirect to Frappe. Because it lives in
+ * sessionStorage it only lasts for this tab: a fresh visit (new tab, Frappe
+ * desk shortcut) signs in automatically, but after Sign out — or if Frappe
+ * refused the user — this tab shows the form instead of looping straight back.
+ */
+const SSO_TRIED_KEY = "ats_sso_tried";
+
+function ssoAlreadyTried(): boolean {
+  try {
+    return sessionStorage.getItem(SSO_TRIED_KEY) === "1";
+  } catch {
+    return true; // storage blocked: never auto-redirect, the button still works
+  }
+}
+
+function markSsoTried() {
+  try {
+    sessionStorage.setItem(SSO_TRIED_KEY, "1");
+  } catch {
+    // ignore
+  }
 }
 
 export function LoginPage({ onSignIn }: Props) {
@@ -17,6 +44,24 @@ export function LoginPage({ onSignIn }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // ?manual=1 always shows the password form (backup sign-in).
+  const [redirecting, setRedirecting] = useState(() => {
+    const manual = new URLSearchParams(window.location.search).has("manual");
+    return !manual && !ssoAlreadyTried();
+  });
+
+  useEffect(() => {
+    if (!redirecting) return;
+    markSsoTried();
+    window.location.replace(SSO_URL);
+  }, [redirecting]);
+
+  function signInWithFrappe() {
+    markSsoTried();
+    setRedirecting(true);
+    window.location.assign(SSO_URL);
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -39,6 +84,28 @@ export function LoginPage({ onSignIn }: Props) {
       setPassword("");
       setBusy(false);
     }
+  }
+
+  if (redirecting) {
+    return (
+      <div className="login-screen">
+        <div className="login-layout load-in">
+          <div className="card login-card">
+            <div className="login-brand">
+              <AtsLogo size={34} className="login-logo" />
+              <div className="brand">
+                <span className="brand-mark">ATS Synthetic</span>
+                <span className="brand-sub">HRMS DASHBOARD</span>
+              </div>
+            </div>
+            <div className="login-card-head">
+              <h1 className="login-title">Signing you in…</h1>
+              <p className="login-subtitle">Frappe HRMS se login check ho raha hai.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -67,6 +134,17 @@ export function LoginPage({ onSignIn }: Props) {
             <p className="login-subtitle">Sign in to continue.</p>
           </div>
 
+          <button type="button" className="login-submit" onClick={signInWithFrappe}>
+            Sign in with Frappe HRMS
+          </button>
+
+          <p
+            className="login-subtitle"
+            style={{ textAlign: "center", margin: "4px 0", opacity: 0.7 }}
+          >
+            or use a password
+          </p>
+
           <label className="login-field">
             <span className="card-label">USERNAME</span>
             <input
@@ -74,7 +152,6 @@ export function LoginPage({ onSignIn }: Props) {
               name="username"
               autoComplete="username"
               autoCapitalize="characters"
-              autoFocus
               value={username}
               onChange={(e) => setUsername(e.target.value)}
             />

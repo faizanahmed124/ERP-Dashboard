@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: "/employees", label: "Employees" },
   { to: "/loans", label: "Loans" },
   { to: "/expense-claims", label: "Expense Claims" },
+  { to: "/work-orders", label: "Work Orders" },
 ];
 
 interface Props {

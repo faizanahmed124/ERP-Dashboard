@@ -9,6 +9,7 @@ import { EmployeesPage } from "./pages/EmployeesPage";
 import { GratuityReportPage } from "./pages/GratuityReportPage";
 import { LoansPage } from "./pages/LoansPage";
 import { ExpenseClaimsPage } from "./pages/ExpenseClaimsPage";
+import { WorkOrdersPage } from "./pages/WorkOrdersPage";
 import { LoginPage } from "./pages/LoginPage";
 import { useAuth } from "./hooks/useAuth";
 
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/gratuity-report" element={<GratuityReportPage />} />
           <Route path="/loans" element={<LoansPage />} />
           <Route path="/expense-claims" element={<ExpenseClaimsPage />} />
+          <Route path="/work-orders" element={<WorkOrdersPage />} />
           {/* The Workforce page was folded into Employees; keep old links working. */}
           <Route path="/workforce" element={<Navigate to="/employees" replace />} />
           <Route path="/headcount" element={<Navigate to="/employees" replace />} />

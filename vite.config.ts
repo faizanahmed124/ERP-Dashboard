@@ -51,6 +51,15 @@ export default defineConfig(({ mode }) => {
       host: true,
       port: 5173,
       strictPort: true,
+
+      // Deploy/pull tooling on the server (git, curl, npm) briefly creates and
+      // deletes credential files such as .netrc in the project folder. Vite's
+      // watcher would see the file appear, then fail with ENOENT when it tried
+      // to open it after it was gone, and show that as a full-screen overlay.
+      // Nothing in the app reads these files, so the watcher ignores them.
+      watch: {
+        ignored: ['**/.netrc', '**/_netrc', '**/.git/**'],
+      },
     },
   }
 })

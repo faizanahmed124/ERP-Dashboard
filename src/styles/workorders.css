@@ -5,6 +5,10 @@
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
+.wo-stat-wide {
+  grid-column: span 2;
+}
+
 .wo-grid {
   grid-template-columns: 1.5fr 1fr;
 }
@@ -412,6 +416,9 @@ button.wo-bars-row.active {
 /* ─────────────────────────────────────────────────────────── responsive */
 
 @media (max-width: 1400px) {
+  .wo-stat-wide {
+    grid-column: span 1;
+  }
   .wo-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

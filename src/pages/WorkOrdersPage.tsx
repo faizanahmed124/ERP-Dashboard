@@ -223,7 +223,12 @@ export function WorkOrdersPage() {
   const first = orders.reduce((m, r) => (r.date < m ? r.date : m), orders[0]?.date ?? "");
   const last = orders.reduce((m, r) => (r.date > m ? r.date : m), orders[0]?.date ?? "");
 
-  const tiles: { label: string; value: string; foot: string; accent: string }[] = [
+  const reported = orders.filter((r) => r.completion);
+  const newCount = reported.filter((r) => r.completion!.complaintType === "New").length;
+  const repeatedCount = reported.filter((r) => r.completion!.complaintType === "Repeated").length;
+  const pct = (n: number) => (reported.length > 0 ? `${((n / reported.length) * 100).toFixed(1)}% of reported complaints` : "—");
+
+  const tiles: { label: string; value: string; foot: string; accent: string; wide?: boolean }[] = [
     {
       label: "Work Orders",
       value: fmtInt(orders.length),
@@ -266,6 +271,27 @@ export function WorkOrdersPage() {
           : "no completed orders yet",
       accent: "var(--data-green)",
     },
+    {
+      label: "All Complaints",
+      value: fmtInt(reported.length),
+      foot: `orders with a completion report · ${fmtInt(newCount + repeatedCount)} classified`,
+      accent: "var(--data-indigo)",
+      wide: true,
+    },
+    {
+      label: "New Complaints",
+      value: fmtInt(newCount),
+      foot: pct(newCount),
+      accent: "var(--data-green)",
+      wide: true,
+    },
+    {
+      label: "Repeated Complaints",
+      value: fmtInt(repeatedCount),
+      foot: pct(repeatedCount),
+      accent: "var(--data-rust)",
+      wide: true,
+    },
   ];
 
   const stageOptions: { value: "all" | WorkOrderStage; label: string; count: number; color?: string }[] = [
@@ -305,7 +331,7 @@ export function WorkOrdersPage() {
             {tiles.map((t, i) => (
               <div
                 key={t.label}
-                className={`ln-stat load-in load-in-${Math.min(i + 1, 4)}`}
+                className={`ln-stat load-in load-in-${Math.min(i + 1, 4)}${t.wide ? " wo-stat-wide" : ""}`}
                 style={{ "--ln-accent": t.accent } as CSSProperties}
               >
                 <div className="ln-stat-label">{t.label}</div>

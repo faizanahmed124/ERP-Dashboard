@@ -157,6 +157,8 @@ export interface EmployeeApiResponse {
   totalActive: number;
   /** Employees whose date of joining is in the last 7 days. */
   joinedLast7d: number;
+  /** Employees with any status other than Active (Inactive, Suspended, Left). */
+  inactiveCount: number;
   dailyWageCount: number;
   newHiresThisQuarter: number;
   presentTodayPct: number;

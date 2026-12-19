@@ -4,7 +4,8 @@
 //   tabWork Order Slip ──┐
 //   tabWork Order Completion ── (+ Completed By, Repaired / Replaced Parts)
 //   tabWork Permit ──────┘
-//     → /api/resource/<Doctype>  (one unpaginated read each)
+//     → /api/resource/<Doctype>  (one unpaginated read each; the two child
+//       tables are read after the completions, in chunks of parent names)
 //     → this module → WorkOrdersPage
 //
 // A slip is the request; a completion is the maintenance team's report on it,
@@ -317,12 +318,27 @@ function groupByParent<T extends { parent: string; idx: number }>(rows: T[]): Ma
   return map;
 }
 
-async function fetchTechnicians(): Promise<Map<string, WorkOrderTechnician[]>> {
-  const rows = await getList<RawTechnician>(WORK_ORDER_TECHNICIAN_DOCTYPE, {
-    fields: ["parent", "idx", "employee", "employee_name", "card_no"],
-    parent: WORK_ORDER_COMPLETION_DOCTYPE,
-    limit: 0,
-  });
+/** Keeps an `in` filter short enough to travel in a GET query string. */
+const PARENT_CHUNK_SIZE = 100;
+
+/** Runs `read` once per chunk of `items` and concatenates the rows. */
+async function inChunks<T>(items: string[], read: (chunk: string[]) => Promise<T[]>): Promise<T[]> {
+  const reads: Promise<T[]>[] = [];
+  for (let i = 0; i < items.length; i += PARENT_CHUNK_SIZE) {
+    reads.push(read(items.slice(i, i + PARENT_CHUNK_SIZE)));
+  }
+  return (await Promise.all(reads)).flat();
+}
+
+async function fetchTechnicians(parents: string[]): Promise<Map<string, WorkOrderTechnician[]>> {
+  const rows = await inChunks(parents, (chunk) =>
+    getList<RawTechnician>(WORK_ORDER_TECHNICIAN_DOCTYPE, {
+      fields: ["parent", "idx", "employee", "employee_name", "card_no"],
+      filters: [["parent", "in", chunk]],
+      parent: WORK_ORDER_COMPLETION_DOCTYPE,
+      limit: 0,
+    }),
+  );
   const grouped = groupByParent(rows);
   const out = new Map<string, WorkOrderTechnician[]>();
   for (const [parent, list] of grouped) {
@@ -339,12 +355,15 @@ async function fetchTechnicians(): Promise<Map<string, WorkOrderTechnician[]>> {
   return out;
 }
 
-async function fetchParts(): Promise<Map<string, WorkOrderPart[]>> {
-  const rows = await getList<RawPart>(WORK_ORDER_PART_DOCTYPE, {
-    fields: ["parent", "idx", "part_name", "action", "qty", "remarks"],
-    parent: WORK_ORDER_COMPLETION_DOCTYPE,
-    limit: 0,
-  });
+async function fetchParts(parents: string[]): Promise<Map<string, WorkOrderPart[]>> {
+  const rows = await inChunks(parents, (chunk) =>
+    getList<RawPart>(WORK_ORDER_PART_DOCTYPE, {
+      fields: ["parent", "idx", "part_name", "action", "qty", "remarks"],
+      filters: [["parent", "in", chunk]],
+      parent: WORK_ORDER_COMPLETION_DOCTYPE,
+      limit: 0,
+    }),
+  );
   const grouped = groupByParent(rows);
   const out = new Map<string, WorkOrderPart[]>();
   for (const [parent, list] of grouped) {
@@ -532,7 +551,7 @@ export async function fetchWorkPermitSignatures(name: string): Promise<WorkPermi
 // ── The report ─────────────────────────────────────────────────────────────
 
 export async function fetchWorkOrders(): Promise<WorkOrderReport> {
-  const [slips, completions, technicians, parts, permits] = await Promise.all([
+  const [slips, completions, permits] = await Promise.all([
     getList<RawSlip>(WORK_ORDER_SLIP_DOCTYPE, {
       fields: SLIP_FIELDS,
       orderBy: "creation desc",
@@ -543,13 +562,18 @@ export async function fetchWorkOrders(): Promise<WorkOrderReport> {
       orderBy: "creation desc",
       limit: 0,
     }),
-    optional("Work Order Completion technicians", fetchTechnicians(), null),
-    optional("Work Order Completion parts", fetchParts(), null),
     optional(
       "Work Permit",
       getList<RawPermit>(WORK_PERMIT_DOCTYPE, { fields: PERMIT_FIELDS, orderBy: "creation desc", limit: 0 }),
       null,
     ),
+  ]);
+
+  // The child tables are read for the completions just listed, so they follow.
+  const completionNames = [...new Set(completions.map((c) => c.name).filter(Boolean))];
+  const [technicians, parts] = await Promise.all([
+    optional("Work Order Completion technicians", fetchTechnicians(completionNames), null),
+    optional("Work Order Completion parts", fetchParts(completionNames), null),
   ]);
 
   const completionByName = new Map<string, WorkOrderCompletion>();

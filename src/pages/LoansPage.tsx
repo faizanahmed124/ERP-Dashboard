@@ -5,6 +5,7 @@ import "../styles/loans.css";
 import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import type { LoanSummaryCard } from "../data/loanData";
 import { useLoanReport } from "../hooks/useLoanReport";
+import { useGratuityReport } from "../hooks/useGratuityReport";
 import { cleanDepartment, compareEmployeeId } from "../api/frappeMappers";
 import { PageHead } from "../components/common/PageHead";
 import { SectionHeader } from "../components/common/SectionHeader";
@@ -12,7 +13,7 @@ import { Segmented } from "../components/payroll/Segmented";
 import { TopBalancesChart } from "../components/loans/TopBalancesChart";
 import { LoanDetailDrawer } from "../components/loans/LoanDetailDrawer";
 import { LoanTable } from "../components/loans/LoanTable";
-import { compareLoans, totalsOf, type SortKey, type SortState } from "../components/loans/loanTableModel";
+import { compareLoans, totalsOf, SORT_OPTIONS, type LoanRow, type SortKey, type SortState } from "../components/loans/loanTableModel";
 import { fmtInt, fmtRs, LOAN_STATUSES } from "../components/loans/loanFormat";
 
 const PAGE_SIZES = [25, 50, 100] as const;
@@ -44,22 +45,36 @@ export function LoansPage() {
   const [status, setStatus] = useState<StatusFilter>("all");
   const [department, setDepartment] = useState("all");
   const [source, setSource] = useState("all");
-  const [loanType, setLoanType] = useState("all");
   const [empStatus, setEmpStatus] = useState<EmpStatusFilter>("all");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  // Default: borrowers who have consumed the most gratuity come first.
   const [sort, setSort] = useState<SortState | null>(null);
+  const { report: gratuity } = useGratuityReport();
   const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
   // The page index is remembered together with the filter set it belongs
   // to, so any change to the filters implicitly returns to the first page.
-  const filterKey = JSON.stringify([query, status, department, source, loanType, empStatus, fromDate, toDate, sort, pageSize]);
+  const filterKey = JSON.stringify([query, status, department, source, empStatus, fromDate, toDate, sort, pageSize]);
   const [pageState, setPageState] = useState({ key: filterKey, page: 0 });
   const page = pageState.key === filterKey ? pageState.page : 0;
   const setPage = (next: number | ((p: number) => number)) =>
     setPageState({ key: filterKey, page: typeof next === "function" ? next(page) : next });
   const [openLoan, setOpenLoan] = useState<string | null>(null);
 
-  const records = report?.records;
+  const gratuityById = useMemo(() => {
+    const map = new Map<string, { total: number; pct: number }>();
+    for (const g of gratuity?.records ?? []) map.set(g.employeeId, { total: g.total, pct: g.consumedPct });
+    return map;
+  }, [gratuity]);
+
+  const records = useMemo<LoanRow[] | undefined>(
+    () =>
+      report?.records.map((r) => {
+        const g = gratuityById.get(r.employee);
+        return { ...r, gratuityTotal: g?.total ?? null, gratuityPct: g?.pct ?? null };
+      }),
+    [report, gratuityById],
+  );
 
   const departments = useMemo(
     () => [...new Set((records ?? []).map((r) => r.department))].sort(),
@@ -78,10 +93,6 @@ export function LoansPage() {
     () => [...new Set((records ?? []).map((r) => r.loanSource).filter(Boolean))].sort(),
     [records],
   );
-  const loanTypes = useMemo(
-    () => [...new Set((records ?? []).map((r) => r.loanType).filter(Boolean))].sort(),
-    [records],
-  );
 
   const statusCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -95,7 +106,6 @@ export function LoansPage() {
       if (status !== "all" && r.status !== status) return false;
       if (department !== "all" && r.department !== department) return false;
       if (source !== "all" && r.loanSource !== source) return false;
-      if (loanType !== "all" && r.loanType !== loanType) return false;
       if (empStatus !== "all" && r.employeeStatus !== empStatus) return false;
       if (fromDate && (!r.disbursementDate || r.disbursementDate < fromDate)) return false;
       if (toDate && (!r.disbursementDate || r.disbursementDate > toDate)) return false;
@@ -109,17 +119,18 @@ export function LoansPage() {
       }
       return true;
     });
-  }, [records, query, status, department, source, loanType, empStatus, fromDate, toDate]);
+  }, [records, query, status, department, source, empStatus, fromDate, toDate]);
 
-  // No column chosen → ascending by employee id, like every list in the app.
+  // No column chosen → most gratuity consumed first, then by employee id.
+  const effectiveSort: SortState = sort ?? { key: "gratuityPct", dir: -1 };
   const sorted = useMemo(
     () =>
-      [...filtered].sort((a, b) =>
-        sort
-          ? compareLoans(a, b, sort.key) * sort.dir || compareEmployeeId(a.employee, b.employee)
-          : compareEmployeeId(a.employee, b.employee),
+      [...filtered].sort(
+        (a, b) =>
+          compareLoans(a, b, effectiveSort.key) * effectiveSort.dir || compareEmployeeId(a.employee, b.employee),
       ),
-    [filtered, sort],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [filtered, effectiveSort.key, effectiveSort.dir],
   );
 
   const pageCount = Math.max(1, Math.ceil(sorted.length / pageSize));
@@ -142,13 +153,8 @@ export function LoansPage() {
     return [...map.values()].sort((a, b) => b.amount - a.amount);
   }, [filtered]);
 
-  function toggleSort(key: SortKey, numeric: boolean) {
-    const first = numeric ? -1 : 1;
-    setSort((s) => {
-      if (!s || s.key !== key) return { key, dir: first };
-      if (s.dir === first) return { key, dir: -first as 1 | -1 };
-      return null;
-    });
+  function applySort(key: SortKey, dir: 1 | -1 | null) {
+    setSort(dir === null ? null : { key, dir });
   }
 
   function clearFilters() {
@@ -156,7 +162,6 @@ export function LoansPage() {
     setStatus("all");
     setDepartment("all");
     setSource("all");
-    setLoanType("all");
     setEmpStatus("all");
     setFromDate("");
     setToDate("");
@@ -381,17 +386,6 @@ export function LoansPage() {
                   ))}
                 </select>
               </label>
-              <label className="py-select">
-                <span>Loan type</span>
-                <select value={loanType} onChange={(e) => setLoanType(e.target.value)} aria-label="Filter by loan type">
-                  <option value="all">All</option>
-                  {loanTypes.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </label>
               {report.joins.employeeStatus && (
                 <label className="py-select">
                   <span>Employee</span>
@@ -415,6 +409,26 @@ export function LoansPage() {
                 <span>to</span>
                 <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} aria-label="Disbursed to" />
               </label>
+              <label className="py-select">
+                <span>Sort by</span>
+                <select
+                  value={`${effectiveSort.key}:${effectiveSort.dir}`}
+                  onChange={(e) => {
+                    const o = SORT_OPTIONS.find((x) => x.value === e.target.value);
+                    if (o) setSort({ key: o.key, dir: o.dir });
+                  }}
+                  aria-label="Sort loans"
+                >
+                  {!SORT_OPTIONS.some((o) => o.value === `${effectiveSort.key}:${effectiveSort.dir}`) && (
+                    <option value={`${effectiveSort.key}:${effectiveSort.dir}`}>Custom (column)</option>
+                  )}
+                  {SORT_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
               {filtering && (
                 <button type="button" className="ln-clear" onClick={clearFilters}>
                   Clear filters
@@ -425,8 +439,8 @@ export function LoansPage() {
             <LoanTable
               rows={pageRows}
               offset={safePage * pageSize}
-              sort={sort}
-              onSort={toggleSort}
+              sort={effectiveSort}
+              onSort={applySort}
               onOpen={setOpenLoan}
               footer={visibleTotals}
               footerLabel={filtering ? "Total (filtered)" : "Grand Total"}

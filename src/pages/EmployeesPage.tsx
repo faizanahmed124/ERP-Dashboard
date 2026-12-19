@@ -33,6 +33,7 @@ export function EmployeesPage() {
       <EmployeeHero
         totalActive={data.totalActive}
         joinedLast7d={data.joinedLast7d}
+        inactiveCount={data.inactiveCount}
         dailyWageCount={data.dailyWageCount}
         newHiresThisQuarter={data.newHiresThisQuarter}
         presentTodayPct={data.presentTodayPct}

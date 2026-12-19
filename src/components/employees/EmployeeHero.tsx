@@ -3,6 +3,7 @@ import { formatAttendanceDate } from "../kpi/formatAttendanceDate";
 export function EmployeeHero({
   totalActive,
   joinedLast7d,
+  inactiveCount,
   dailyWageCount,
   newHiresThisQuarter,
   presentTodayPct,
@@ -10,6 +11,8 @@ export function EmployeeHero({
 }: {
   totalActive: number;
   joinedLast7d: number;
+  /** Every employee whose status is not Active: Inactive, Suspended or Left. */
+  inactiveCount: number;
   dailyWageCount: number;
   newHiresThisQuarter: number;
   presentTodayPct: number;
@@ -17,6 +20,13 @@ export function EmployeeHero({
 }) {
   return (
     <div className="emp-hero load-in">
+      <div>
+        <div className="emp-hero-figure emp-hero-figure-total">
+          {(totalActive + inactiveCount).toLocaleString()}
+        </div>
+        <div className="emp-hero-caption">total employees</div>
+      </div>
+
       <div>
         <div className="emp-hero-figure">{totalActive.toLocaleString()}</div>
         <div className="emp-hero-caption">active employees</div>
@@ -28,6 +38,10 @@ export function EmployeeHero({
             +{joinedLast7d}
           </span>
           <span className="emp-hero-stat-label">joined in last 7 days</span>
+        </div>
+        <div className="emp-hero-stat">
+          <span className="emp-hero-stat-value">{inactiveCount.toLocaleString()}</span>
+          <span className="emp-hero-stat-label">inactive</span>
         </div>
         <div className="emp-hero-stat">
           <span className="emp-hero-stat-value">{dailyWageCount}</span>

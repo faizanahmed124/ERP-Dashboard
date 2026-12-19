@@ -222,6 +222,10 @@
   letter-spacing: -0.01em;
 }
 
+.emp-hero-figure-total {
+  color: inherit;
+}
+
 .emp-hero-caption {
   font-family: var(--emp-font-body);
   font-size: 14.5px;

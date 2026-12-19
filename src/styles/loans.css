@@ -149,7 +149,7 @@
 
 .ln-ranked-row {
   display: grid;
-  grid-template-columns: 150px 1fr auto;
+  grid-template-columns: 96px 1fr auto;
   align-items: center;
   gap: 10px;
   font-size: 12.5px;
@@ -552,4 +552,120 @@
 .ln-sched th,
 .ln-sched td {
   white-space: nowrap;
+}
+
+/* filter selects: pill style with breathing room */
+.ln-toolbar {
+  gap: 12px 16px;
+}
+
+.ln-toolbar .py-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-recessed);
+  padding: 0 6px 0 12px;
+  font-size: 12px;
+}
+
+.ln-toolbar .py-select > span {
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+}
+
+.ln-toolbar .py-select select {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 12px var(--font-mono);
+  padding: 7px 4px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* ───────────────────────────────────── column sort menu + gratuity */
+
+.ln-th {
+  position: relative;
+  display: inline-block;
+}
+
+.ln-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  min-width: 170px;
+  padding: 4px;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  text-align: left;
+}
+
+.ln-menu.right {
+  left: auto;
+  right: 0;
+}
+
+.ln-table .ln-menu button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.ln-menu button small {
+  color: var(--ink-muted);
+}
+
+.ln-menu button:hover {
+  background: var(--surface-recessed);
+}
+
+.ln-menu button.on {
+  color: var(--data-indigo);
+  font-weight: 600;
+}
+
+.ln-table tbody tr.ln-hot td {
+  background: color-mix(in srgb, var(--data-amber) 12%, transparent);
+}
+
+.ln-table tbody tr.ln-hot td:first-child {
+  box-shadow: inset 3px 0 0 var(--data-amber);
+}
+
+.ln-grat {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ln-grat-bar {
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-recessed);
+  overflow: hidden;
+}
+
+.ln-grat-bar span {
+  display: block;
+  height: 100%;
+  background: var(--data-amber);
+}
+
+.ln-table tbody tr.ln-hot .ln-grat {
+  font-weight: 600;
 }

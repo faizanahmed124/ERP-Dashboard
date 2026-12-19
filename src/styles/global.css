@@ -1011,7 +1011,7 @@ input {
 }
 
 .ot-dept-label {
-  width: 150px;
+  width: 96px;
   flex-shrink: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -1099,4 +1099,15 @@ input {
 .month-select select option {
   background: var(--surface);
   color: var(--ink);
+}
+
+/* Native dropdown popups: ensure readable options in every theme */
+select option,
+select optgroup {
+  background-color: var(--surface);
+  color: var(--ink);
+}
+select option:checked {
+  background-color: var(--accent, #3b82f6);
+  color: #fff;
 }

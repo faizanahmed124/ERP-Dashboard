@@ -1,5 +1,14 @@
 import type { LoanRecord } from "../../data/loanData";
 
+/** A loan plus the borrower's gratuity position (null when no gratuity row exists). */
+export type LoanRow = LoanRecord & {
+  gratuityTotal: number | null;
+  gratuityPct: number | null;
+};
+
+/** Consumed-gratuity share at or above which a row is highlighted. */
+export const GRATUITY_ALERT_PCT = 50;
+
 export type SortKey =
   | "loan"
   | "employee"
@@ -14,7 +23,9 @@ export type SortKey =
   | "pendingInstallments"
   | "totalAmountPaid"
   | "balanceAmount"
-  | "status";
+  | "status"
+  | "gratuityTotal"
+  | "gratuityPct";
 
 export interface SortState {
   key: SortKey;
@@ -37,11 +48,28 @@ export const COLUMNS: { key: SortKey; label: string; numeric: boolean }[] = [
   { key: "totalAmountPaid", label: "Amount Paid", numeric: true },
   { key: "balanceAmount", label: "Balance Remaining", numeric: true },
   { key: "status", label: "Status", numeric: false },
+  { key: "gratuityTotal", label: "Total Gratuity", numeric: true },
+  { key: "gratuityPct", label: "Gratuity Consumed", numeric: true },
 ];
 
-export function compareLoans(a: LoanRecord, b: LoanRecord, key: SortKey): number {
-  const x = a[key];
-  const y = b[key];
+/** Options for the "Sort by" filter above the table. */
+export const SORT_OPTIONS: { value: string; label: string; key: SortKey; dir: 1 | -1 }[] = [
+  { value: "gratuityPct:-1", label: "Gratuity consumed — most first", key: "gratuityPct", dir: -1 },
+  { value: "gratuityPct:1", label: "Gratuity consumed — least first", key: "gratuityPct", dir: 1 },
+  { value: "gratuityTotal:-1", label: "Total gratuity — highest first", key: "gratuityTotal", dir: -1 },
+  { value: "loanAmount:-1", label: "Loan amount — highest first", key: "loanAmount", dir: -1 },
+  { value: "balanceAmount:-1", label: "Balance remaining — highest first", key: "balanceAmount", dir: -1 },
+  { value: "employee:1", label: "Employee ID", key: "employee", dir: 1 },
+];
+
+export function compareLoans(a: LoanRow, b: LoanRow, key: SortKey): number {
+  let x = a[key];
+  let y = b[key];
+  // Borrowers without a gratuity record always rank below those who have one.
+  if ((key === "gratuityTotal" || key === "gratuityPct") && (x === null || y === null)) {
+    x = x ?? -1;
+    y = y ?? -1;
+  }
   if (typeof x === "number" && typeof y === "number") return x - y;
   return String(x ?? "").localeCompare(String(y ?? ""), undefined, { numeric: true });
 }

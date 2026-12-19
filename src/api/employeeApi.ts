@@ -234,6 +234,7 @@ export async function fetchEmployeeData(): Promise<EmployeeApiResponse> {
   return {
     totalActive: totalActive || employees.filter((e) => e.status === "active").length,
     joinedLast7d: newHiresLast7d,
+    inactiveCount: roster.filter((e) => e.status.toLowerCase() !== "active").length,
     dailyWageCount: employmentTypeSplit.find((s) => s.type === "Daily Wage")?.count ?? 0,
     newHiresThisQuarter,
     presentTodayPct: totalActive > 0 ? Math.round((yesterday.present / totalActive) * 100) : 0,

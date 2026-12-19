@@ -49,7 +49,8 @@ export function LoanDetailDrawer({ record, onClose }: { record: LoanRecord; onCl
   }, [onClose]);
 
   const paidRows = detail?.schedule.filter((s) => s.isPaid).length ?? null;
-  const issues = record.checks?.issues ?? [];
+  const isEncash = (record.loanSource ?? "").toLowerCase().includes("encash");
+  const issues = isEncash ? [] : (record.checks?.issues ?? []);
 
   return (
     <>

@@ -57,12 +57,6 @@ export function LoginPage({ onSignIn }: Props) {
     window.location.replace(SSO_URL);
   }, [redirecting]);
 
-  function signInWithFrappe() {
-    markSsoTried();
-    setRedirecting(true);
-    window.location.assign(SSO_URL);
-  }
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
@@ -133,17 +127,6 @@ export function LoginPage({ onSignIn }: Props) {
             <h1 className="login-title">Sign in</h1>
             <p className="login-subtitle">Sign in to continue.</p>
           </div>
-
-          <button type="button" className="login-submit" onClick={signInWithFrappe}>
-            Sign in with Frappe HRMS
-          </button>
-
-          <p
-            className="login-subtitle"
-            style={{ textAlign: "center", margin: "4px 0", opacity: 0.7 }}
-          >
-            or use a password
-          </p>
 
           <label className="login-field">
             <span className="card-label">USERNAME</span>

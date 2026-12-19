@@ -251,6 +251,11 @@ export function createApiMiddleware(env) {
 <p><a href="${escapeHtml(frappeBrowserUrl)}/app">Get Back to ATS HRMS</a></p></body>`);
   }
 
+  function isLoopbackHost(hostHeader) {
+    const h = String(hostHeader ?? "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "").toLowerCase();
+    return h === "localhost" || h === "127.0.0.1" || h === "::1";
+  }
+
   function handleSsoStart(req, res) {
     if (!ssoConfigured) {
       return htmlPage(
@@ -265,6 +270,7 @@ export function createApiMiddleware(env) {
     // move them there first — otherwise the state cookie is set on one host
     // and looked for on another, and the callback fails.
     const callback = new URL(oauthRedirectUri);
+    if (isLoopbackHost(req.headers.host)) return redirect(res, "/?manual=1");
     if (req.headers.host && req.headers.host !== callback.host) {
       return redirect(res, `${callback.origin}${req.url}`);
     }
@@ -512,6 +518,10 @@ export function createApiMiddleware(env) {
    */
   function pageGate(req, res) {
     if (!ssoConfigured) return false;
+    // Developer machine on localhost: SSO's callback is registered for the
+    // hosted address only, so bouncing there would hit a dead end. Use the
+    // normal password sign-in. The hosted address is never "localhost".
+    if (isLoopbackHost(req.headers.host)) return false;
     if (new URL(req.url ?? "/", "http://localhost").searchParams.has("manual")) return false;
     const info = auth.sessionInfo(readCookie(req.headers.cookie, COOKIE_NAME));
     if (info?.via === "password") return false;

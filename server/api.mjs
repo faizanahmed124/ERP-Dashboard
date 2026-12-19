@@ -526,7 +526,10 @@ export function createApiMiddleware(env) {
     const info = auth.sessionInfo(readCookie(req.headers.cookie, COOKIE_NAME));
     if (info?.via === "password") return false;
     if (info?.via === "sso" && Date.now() - info.ssoAt < SSO_RECHECK_MS) return false;
-    redirect(res, `/api/auth/frappe/login?next=${encodeURIComponent(req.url ?? "/")}`);
+    // Keep "/" unencoded: the hosted address answers a plain 404 to any URL
+    // containing %2F before it reaches this server. "/" is legal in a query.
+    const nextParam = encodeURIComponent(req.url ?? "/").replace(/%2F/gi, "/");
+    redirect(res, `/api/auth/frappe/login?next=${nextParam}`);
     return true;
   }
 

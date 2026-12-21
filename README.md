@@ -1,6 +1,6 @@
 # ATS Synthetic — workforce dashboard
 
-React + TypeScript + Vite front end for a Frappe / HR (HRMS) backend.
+React + TypeScript + Next.js (App Router) front end for a Frappe / HR (HRMS) backend.
 
 ## Connecting to Frappe
 
@@ -17,14 +17,14 @@ React + TypeScript + Vite front end for a Frappe / HR (HRMS) backend.
    FRAPPE_API_SECRET=...
    ```
 
-   These names have **no `VITE_` prefix on purpose**: Vite only exposes
-   `VITE_*` to client code, so the token stays server-side. Do not rename them.
+   These names have **no `NEXT_PUBLIC_` prefix on purpose**: Next only exposes
+   `NEXT_PUBLIC_*` to client code, so the token stays server-side. Do not rename them.
    The app reads `.env` only at startup — restart it after editing.
 
 3. **CORS — no longer applicable.** The browser never calls Frappe. It calls
    `/frappe-api/...` on the dashboard's own origin, where the server checks the
    session cookie and then relays the request with the API token attached
-   (`server/api.mjs`). Every request is same-origin, in development and in
+   (`src/app/frappe-api/[...path]/route.ts`). Every request is same-origin, in development and in
    production alike, so `allow_cors` on the Frappe host is not needed and
    nothing has to change on the ERP server.
 
@@ -179,9 +179,9 @@ it currently reads as a large decline.
 ## Scripts
 
 ```
-npm run dev            # dev server on :5173 — app, sign-in and relay, one port
-npm run build          # tsc -b && vite build
-npm start              # serve the built dist/ with sign-in and relay (PORT, default 5173)
+npm run dev            # next dev on :5173 (app, sign-in and relay are all Next routes)
+npm run build          # next build
+npm start              # next start on :5173 (run `npm run build` first)
 npm run hash-password  # generate one account's bcrypt hash, interactively
 npm run lint           # oxlint
 npm test               # reconciliation against the live Frappe site in .env
@@ -189,3 +189,4 @@ npm test               # reconciliation against the live Frappe site in .env
 
 `npm run dev` and `npm start` both serve the whole app on a single origin —
 there is no separate API process to start.
+# ERP-Dashboard

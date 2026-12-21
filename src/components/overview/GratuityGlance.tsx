@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import type { GratuityReport } from "../../data/employeeData";
 import { formatRs } from "../payroll/payrollFormat";
 
@@ -18,7 +18,7 @@ export function GratuityGlance({ report }: { report: GratuityReport | null }) {
           <div className="chart-title">Gratuity</div>
           <div className="chart-sub">Consumed against total liability, all employees</div>
         </div>
-        <Link className="mini-chart-link" to="/gratuity-report">
+        <Link className="mini-chart-link" href="/gratuity-report">
           View report →
         </Link>
       </div>

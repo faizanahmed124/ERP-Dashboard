@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import type { AttendancePoint } from "../../data/mockData";
 
 function shortDate(iso: string): string {
@@ -33,7 +33,7 @@ export function AttendanceHeatStrip({ data }: { data: AttendancePoint[] }) {
           <div className="chart-title">Attendance rhythm</div>
           <div className="chart-sub">Share of records present, one cell per day, last 30 days</div>
         </div>
-        <Link className="mini-chart-link" to="/attendance">
+        <Link className="mini-chart-link" href="/attendance">
           View detail →
         </Link>
       </div>

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import type { PayrollMonthPoint } from "../../data/mockData";
 import { MonthlySalaryChart } from "../payroll/MonthlySalaryChart";
 import { CYCLE_META, formatMonthKey, formatRs, pctChange } from "../payroll/payrollFormat";
@@ -35,7 +35,7 @@ export function PayrollPulse({ data }: { data: PayrollMonthPoint[] }) {
             <div className="chart-title">Payroll rhythm</div>
             <div className="chart-sub">Paid salary per month, last 12 months, stacked by pay cycle</div>
           </div>
-          <Link className="mini-chart-link" to="/payroll">
+          <Link className="mini-chart-link" href="/payroll">
             View detail →
           </Link>
         </div>

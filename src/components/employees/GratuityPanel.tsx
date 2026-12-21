@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import type { GratuityReport } from "../../data/employeeData";
 import { cleanDepartment } from "../../api/frappeMappers";
 
@@ -146,7 +146,7 @@ export function GratuityPanel({ report }: { report: GratuityReport | null }) {
         )}
       </div>
 
-      <Link to="/gratuity-report" className="emp-grat-details">
+      <Link href="/gratuity-report" className="emp-grat-details">
         View details — every employee →
       </Link>
     </div>

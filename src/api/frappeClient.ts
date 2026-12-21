@@ -24,13 +24,14 @@ import { reportConnectionState } from "./connectionStatus";
 
 /**
  * Node-only escape hatch for the reconciliation tests, which run outside any
- * server (`npm test`) and so cannot use the relay. `process` is undefined in
- * the browser, and these keys are read dynamically rather than through
- * `import.meta.env`, so Vite cannot inline them into the shipped bundle even
- * by accident.
+ * server (`npm test`) and so cannot use the relay. The browser is
+ * excluded explicitly (Next ships a `process` shim there), and the keys are
+ * read dynamically so the bundler cannot inline them by accident.
  */
-const nodeEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
-  ?.env;
+const nodeEnv =
+  typeof window === "undefined"
+    ? (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+    : undefined;
 
 const DIRECT_ACCESS = nodeEnv
   ? {

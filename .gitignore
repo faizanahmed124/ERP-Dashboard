@@ -8,3 +8,6 @@ build/
 node_modules/
 dist/
 .claude
+.next/
+next-env.d.ts
+*.tsbuildinfo

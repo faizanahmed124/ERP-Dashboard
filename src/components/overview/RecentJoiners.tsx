@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import type { Employee } from "../../data/employeeData";
 import { compareEmployeeId } from "../../api/frappeMappers";
 import { CYCLE_META } from "../payroll/payrollFormat";
@@ -36,7 +36,7 @@ export function RecentJoiners({ employees }: { employees: Employee[] }) {
           <div className="chart-title">Recent joiners</div>
           <div className="chart-sub">Newest active employees by date of joining</div>
         </div>
-        <Link className="mini-chart-link" to="/employees">
+        <Link className="mini-chart-link" href="/employees">
           Directory →
         </Link>
       </div>

@@ -48,7 +48,7 @@ export function useTheme() {
   const theme = useSyncExternalStore(
     subscribe,
     () => current,
-    () => current,
+    () => "light" as Theme,
   );
 
   const toggleTheme = useCallback(() => {

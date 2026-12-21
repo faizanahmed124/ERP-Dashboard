@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import type { EmployeeApiResponse } from "../../data/employeeData";
 import { CYCLE_META } from "../payroll/payrollFormat";
 
@@ -21,7 +21,7 @@ export function WorkforceMix({ data }: { data: EmployeeApiResponse }) {
           <div className="chart-title">Workforce mix</div>
           <div className="chart-sub">Active employees by type · new hires by month</div>
         </div>
-        <Link className="mini-chart-link" to="/employees">
+        <Link className="mini-chart-link" href="/employees">
           View detail →
         </Link>
       </div>

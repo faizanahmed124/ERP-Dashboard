@@ -1,4 +1,7 @@
-import { NavLink } from "react-router-dom";
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AtsLogo } from "../common/AtsLogo";
 
 const NAV_ITEMS = [
@@ -17,6 +20,7 @@ interface Props {
 }
 
 export function Sidebar({ user, onSignOut }: Props) {
+  const pathname = usePathname();
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -30,14 +34,13 @@ export function Sidebar({ user, onSignOut }: Props) {
       <nav className="nav-group">
         <span className="nav-label">MENU</span>
         {NAV_ITEMS.map((item) => (
-          <NavLink
+          <Link
             key={item.to}
-            to={item.to}
-            end
-            className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
+            href={item.to}
+            className={`nav-link${pathname === item.to ? " active" : ""}`}
           >
             {item.label}
-          </NavLink>
+          </Link>
         ))}
       </nav>
 
